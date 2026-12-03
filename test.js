@@ -1,6 +1,6 @@
 // node test.js
 const assert = require('assert');
-const { fitWithin, clamp01, grow, crop, stamp } = require('./core.js');
+const { fitWithin, clamp01, grow, crop, stamp, toRow, fromRow } = require('./core.js');
 
 assert.deepStrictEqual(fitWithin(4000, 3000, 1000), { w: 1000, h: 750 });
 assert.deepStrictEqual(fitWithin(400, 300, 1000), { w: 400, h: 300 });
@@ -14,4 +14,8 @@ assert.deepStrictEqual(crop(b, 8, 300, 200), { x: 0, y: 7, w: 38, h: 41 });
 assert.deepStrictEqual(crop({ x0: 290, y0: 195, x1: 299, y1: 199 }, 8, 300, 200), { x: 282, y: 187, w: 18, h: 13 });
 assert.strictEqual(stamp(new Date(2026, 10, 27, 14, 2)), '11.27 14:02');
 assert.strictEqual(stamp(new Date(2026, 0, 5, 9, 30)), '01.05 09:30');
+const now = '2026-12-03T06:00:00+00:00';
+[0, 0.4, 1, 1.25, 2].forEach((x) => assert.strictEqual(fromRow({ ...toRow(x), created_at: now }), x));
+[0, 1, 1.25, 2].forEach((x) => assert.ok(toRow(x).x >= 0 && toRow(x).x <= 1)); // 표의 x 제한
+assert.strictEqual(fromRow({ room: 'a', x: 0.1, created_at: '2026-11-26T11:12:36+00:00' }), 0.1); // 옛 A반 기록
 console.log('ok');

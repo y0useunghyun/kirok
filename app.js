@@ -1,5 +1,5 @@
 (function () {
-  const { fitWithin, clamp01, grow, crop, stamp } = RecordCore;
+  const { fitWithin, clamp01, grow, crop, stamp, toRow, fromRow, STRETCH } = RecordCore;
   const store = RecordStore;
   const CONFIG = globalThis.RECORD_CONFIG || {};
   const PHOTO_MAX = 1000;
@@ -31,8 +31,11 @@
 
   $('quote').textContent = CONFIG.quote || '';
   $('cite').textContent = CONFIG.cite || '';
-  // A반·B반은 하나로 합침 (2026-11-27). 어느 주소로 와도 같은 판, 새 기록은 room 'b'로 저장
-  const ROOM = 'b';
+  // A반·B반은 하나로 합침 (2026-11-27). 어느 주소로 와도 같은 판. room은 이제 늘어난 쪽 구분 (core.js)
+  // 화면 속 x는 원래 판 폭 기준 0~STRETCH, y는 0~1
+  $('paper').style.setProperty('--stretch', STRETCH);
+  const baseWidth = (rect) => rect.width / STRETCH;
+  const units = (v) => `calc(${(v * 100).toFixed(3)} * var(--u))`; // 원래 판 폭 대비 길이
   const TIME_TAP = CONFIG.timeStyle === 'tap';
   document.body.classList.toggle('time-always', !TIME_TAP);
 
@@ -51,7 +54,7 @@
     const p = $('paper').getBoundingClientRect();
     const r = $('intro').getBoundingClientRect();
     if (!p.width) return { right: 0, bottom: 0 };
-    return { right: (r.right - p.left) / p.width, bottom: (r.bottom - p.top) / p.height };
+    return { right: (r.right - p.left) / baseWidth(p), bottom: (r.bottom - p.top) / p.height };
   }
   function avoidIntro(x, y) {
     const box = introBox();
@@ -61,7 +64,7 @@
 
   function place(el, x, y) {
     const at = avoidIntro(x, y);
-    el.style.left = `${at.x * 100}%`;
+    el.style.left = `${(at.x / STRETCH) * 100}%`;
     el.style.top = `${at.y * 100}%`;
     el.classList.toggle('below', at.below); // 위쪽을 맞춰서 블록과 안 겹치게
   }
@@ -78,20 +81,20 @@
       el.style.top = `${((ir.bottom - p.top) / p.height + BELOW_GAP) * 100}%`;
       el.classList.add('below');
     }
-    const over = (el.getBoundingClientRect().bottom - p.bottom) / p.width + EDGE_GAP;
-    if (over > 0) el.style.top = `calc(${el.style.top} - ${(over * 100).toFixed(3)}cqw)`;
+    const over = (el.getBoundingClientRect().bottom - p.bottom) / baseWidth(p) + EDGE_GAP;
+    if (over > 0) el.style.top = `calc(${el.style.top} - ${units(over)})`;
   }
 
   function noteNode(e) {
     const el = document.createElement('figure');
     el.className = 'note';
-    place(el, e.x, e.y);
+    place(el, fromRow(e), e.y);
     if (typeof e.photo === 'string' && e.photo.startsWith('data:image/')) {
       const img = new Image();
       img.addEventListener('load', () => nudge(el)); // 사진 높이는 열린 뒤에야 알 수 있다
       img.src = e.photo;
       img.alt = e.text || '올라온 사진';
-      if (e.w) img.style.width = `${e.w * 100}cqw`;
+      if (e.w) img.style.width = units(e.w);
       el.append(img);
     }
     if (e.text) {
@@ -122,7 +125,11 @@
   draftImg.alt = '올릴 그림·사진';
   const draftCap = document.createElement('figcaption');
   draft.append(draftImg, draftCap);
-  draftImg.addEventListener('load', () => { if (draft.isConnected) nudge(draft); });
+  draftImg.addEventListener('load', () => {
+    if (!draft.isConnected) return;
+    nudge(draft);
+    reveal();
+  });
 
   const draftText = () => (mode === 'text' ? $('text').value.trim() : '');
   const hasDraft = () => (mode === 'text' ? !!draftText() : !!photo);
@@ -132,7 +139,7 @@
     draftImg.hidden = isText;
     draftCap.hidden = !isText;
     draftCap.textContent = draftText();
-    draftImg.style.width = `${photoW * 100}cqw`;
+    draftImg.style.width = units(photoW);
     place(draft, spot.x, spot.y);
     if (draft.isConnected) nudge(draft);
     $('dragHint').hidden = false;
@@ -160,7 +167,7 @@
 
   function paperPoint(ev) {
     const r = $('paper').getBoundingClientRect();
-    return { x: clamp01((ev.clientX - r.left) / r.width), y: clamp01((ev.clientY - r.top) / r.height) };
+    return { x: clamp01((ev.clientX - r.left) / r.width) * STRETCH, y: clamp01((ev.clientY - r.top) / r.height) };
   }
 
   $('paper').addEventListener('click', (ev) => {
@@ -168,6 +175,7 @@
     spot = paperPoint(ev); // 상자가 열려 있으면 자리만 옮긴다
     if ($('box').hidden) openBox();
     else render();
+    reveal();
   });
 
   let dragging = false;
@@ -189,8 +197,25 @@
     applySize();
     if (spot) syncDraft();
   });
+  $('size').addEventListener('change', reveal); // 막대를 놓은 뒤에만 (움직이는 중엔 화면 고정)
 
   // ── 아래 상자 ─────────────────────────────────────
+
+  // 상자가 놓는 중인 기록을 가리지 않게: 열린 동안 판 아래에 상자만큼 공간을 주고, 가려졌으면 화면을 민다
+  const BOX_GAP = 24; // 기록과 상자 사이(px)
+  function reveal() {
+    const target = draft.isConnected ? draft : document.querySelector('.spot');
+    if ($('box').hidden || !target) return;
+    const r = target.getBoundingClientRect();
+    const hidden = r.bottom + BOX_GAP - $('box').getBoundingClientRect().top;
+    if (hidden > 0) scrollBy({ top: hidden, behavior: 'smooth' });
+  }
+  new ResizeObserver(() => {
+    const box = $('box');
+    const covered = box.hidden ? 0 : innerHeight - box.getBoundingClientRect().top + BOX_GAP;
+    document.querySelector('.stage').style.paddingBottom = `${covered}px`;
+    reveal();
+  }).observe($('box'));
 
   function setMode(next) {
     stopCam();
@@ -243,7 +268,7 @@
     const r = $('paper').getBoundingClientRect();
     const px = innerWidth * (0.5 + (Math.random() - 0.5) * SCATTER);
     const py = innerHeight * (0.4 + (Math.random() - 0.5) * SCATTER);
-    return { x: clamp01((px - r.left) / r.width), y: clamp01((py - r.top) / r.height) };
+    return { x: clamp01((px - r.left) / r.width) * STRETCH, y: clamp01((py - r.top) / r.height) };
   }
   document.querySelectorAll('.kw').forEach((b) => {
     b.addEventListener('click', () => {
@@ -466,7 +491,7 @@
     $('send').disabled = true;
     try {
       const at = avoidIntro(spot.x, spot.y);
-      const row = await store.add({ id: newId(), room: ROOM, x: at.x, y: at.y, ...content() });
+      const row = await store.add({ id: newId(), ...toRow(at.x), y: at.y, ...content() });
       closeBox();
       addEntry(row);
     } catch (err) {

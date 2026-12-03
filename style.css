@@ -22,11 +22,13 @@ button { background: none; border: 0; cursor: pointer; text-align: left; }
 button:disabled { opacity: .3; cursor: default; }
 a { color: inherit; text-decoration: none; }
 
+.stage { overflow-x: auto; overscroll-behavior-x: contain; }
 /* 판: 테두리 없이 화면 폭을 꽉 채우는 공용 판. 모두가 같은 자리에 같은 걸 보도록 비율은 고정 */
 .paper {
   position: relative;
-  width: 100%;
-  aspect-ratio: 420 / 297;
+  --u: calc(1cqw / var(--stretch)); /* 원래 판 폭의 1%. --stretch = 오른쪽으로 늘린 배율 (core.js) */
+  width: calc(100% * var(--stretch));
+  aspect-ratio: calc(420 * var(--stretch)) / 297;
   background: var(--sheet);
   container-type: inline-size;
   overflow: hidden;
@@ -34,71 +36,68 @@ a { color: inherit; text-decoration: none; }
 }
 /* 글씨 = 판 폭 1%. 폰: 약 12px로 읽히게 판을 키우고 밀어서 둘러본다 */
 @media (max-width: 639px) {
-  .stage { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } /* 기본 가로 막대 숨김 — 아래 위치 막대가 대신 */
+  .stage { scrollbar-width: none; } /* 기본 가로 막대 숨김 — 아래 위치 막대가 대신 */
   .stage::-webkit-scrollbar { display: none; }
-  .paper { width: 1200px; }
+  .paper { width: calc(1200px * var(--stretch)); }
 }
 
 /* 왼쪽 위 안내: 크기는 판 너비 기준 */
 .intro {
   position: absolute;
-  left: 2cqw; top: 2cqw;
+  left: calc(2 * var(--u)); top: calc(2 * var(--u));
   width: max-content; /* 줄바꿈은 글에서 정한 대로 */
   z-index: 2;
   background: var(--sheet); /* 아래로 들어간 기록이 글자와 겹쳐 보이지 않게 */
-  padding: 0 1.2cqw 1cqw 0;
+  padding: 0 calc(1.2 * var(--u)) calc(1 * var(--u)) 0;
   box-sizing: content-box;
-  font-size: 1.3cqw; /* 보는 사람 고려해 남긴 글(1cqw)보다 조금 크게 */
+  font-size: calc(1.3 * var(--u)); /* 보는 사람 고려해 남긴 글(1)보다 조금 크게 */
   line-height: 1.55;
   cursor: default;
 }
-.quote { margin-bottom: 1cqw; }
+.quote { margin-bottom: calc(1 * var(--u)); }
 #quote { white-space: pre-line; }
 .quote cite { display: block; font-style: normal; }
 /* 소개 블록 자리에 놓인 기록은 블록 바로 밑에 위쪽을 맞춰 보여 준다 */
 .note.below { transform: translateX(-50%); }
-.actions { margin-bottom: .9cqw; }
+.actions { margin-bottom: calc(.9 * var(--u)); }
 /* 문장 속 단어 버튼: 밑줄로 누를 수 있다는 걸 알린다 */
 .kw { font: inherit; padding: 0; text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .22em; cursor: pointer; }
 /* 아래 상자의 고르기 줄: 고른 것만 밑줄 */
 .modes .kw { text-decoration: none; }
 .modes .kw.on { text-decoration: underline; text-decoration-thickness: .1em; text-underline-offset: .22em; }
-.hint { margin-top: .9cqw; color: var(--muted); }
+.hint { margin-top: calc(.9 * var(--u)); color: var(--muted); }
 
 /* 남긴 것: 상자 없이 판 위에 그대로 */
 .note {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-size: 1cqw;
+  font-size: calc(1 * var(--u));
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.note img { display: block; width: 11cqw; height: auto; }
-.note figcaption { max-width: 16cqw; } /* 폭 제한은 글에만, 사진·그림은 고른 크기 그대로 */
-.when { display: none; margin-top: .3cqw; font-size: .8em; }
+.note img { display: block; width: calc(11 * var(--u)); height: auto; }
+.note figcaption { max-width: calc(16 * var(--u)); } /* 폭 제한은 글에만, 사진·그림은 고른 크기 그대로 */
+.when { display: none; margin-top: calc(.3 * var(--u)); font-size: .8em; }
 .time-always .when, .note.show-time .when { display: block; }
-.note img + figcaption { margin-top: .4cqw; }
+.note img + figcaption { margin-top: calc(.4 * var(--u)); }
 .spot {
   position: absolute;
-  width: .8cqw; height: .8cqw;
+  width: calc(.8 * var(--u)); height: calc(.8 * var(--u));
   border: 1px solid var(--ink);
   border-radius: 50%;
   transform: translate(-50%, -50%);
 }
 
-/* 폰: 판이 옆으로 더 있다는 걸 알려 주는 얇은 위치 막대 (사파리 주소창이 가로 스크롤 막대를 가려서) */
-.track { display: none; }
-@media (max-width: 639px) {
-  .track {
-    display: block; position: fixed; z-index: 2;
-    left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 10px);
-    height: 4px; border-radius: 2px; background: #e6e6e6; pointer-events: none;
-    opacity: 0; transition: opacity .4s;
-  }
-  .track.on { opacity: 1; }
-  #thumb { position: absolute; top: 0; height: 100%; border-radius: 2px; background: var(--ink); }
+/* 판이 옆으로 더 있다는 걸 알려 주는 얇은 위치 막대 (밀 때만 보임) */
+.track {
+  position: fixed; z-index: 2;
+  left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 10px);
+  height: 4px; border-radius: 2px; background: #e6e6e6; pointer-events: none;
+  opacity: 0; transition: opacity .4s;
 }
+.track.on { opacity: 1; }
+#thumb { position: absolute; top: 0; height: 100%; border-radius: 2px; background: var(--ink); }
 
 /* 컴퓨터 웹캠 */
 .cam { display: flex; flex-direction: column; gap: 10px; }

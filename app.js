@@ -492,7 +492,7 @@
     $('send').disabled = true;
     try {
       const at = avoidIntro(spot.x, spot.y);
-      const row = await store.add({ id: newId(), ...toRow(at.x), y: at.y, ...content() });
+      const row = await store.add({ ...toRow(at.x, newId()), y: at.y, ...content() });
       closeBox();
       addEntry(row);
     } catch (err) {

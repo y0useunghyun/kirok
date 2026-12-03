@@ -67,13 +67,19 @@
   }
 
   // 기준점은 블록 밖이어도 글·사진이 퍼지면서 블록에 걸치면 블록 밑으로 내린다 (판에 붙인 뒤에 잰다)
+  // 맨 아래에서 판 밖으로 넘치면 넘친 만큼 올린다 (사진 밑 시각이 잘리지 않게)
+  const EDGE_GAP = 0.005; // 판 아래 끝과의 틈 (판 폭 대비)
   function nudge(el) {
     const p = $('paper').getBoundingClientRect();
     const ir = $('intro').getBoundingClientRect();
     const r = el.getBoundingClientRect();
-    if (!p.height || r.top >= ir.bottom || r.left >= ir.right) return;
-    el.style.top = `${((ir.bottom - p.top) / p.height + BELOW_GAP) * 100}%`;
-    el.classList.add('below');
+    if (!p.height) return;
+    if (r.top < ir.bottom && r.left < ir.right) {
+      el.style.top = `${((ir.bottom - p.top) / p.height + BELOW_GAP) * 100}%`;
+      el.classList.add('below');
+    }
+    const over = (el.getBoundingClientRect().bottom - p.bottom) / p.width + EDGE_GAP;
+    if (over > 0) el.style.top = `calc(${el.style.top} - ${(over * 100).toFixed(3)}cqw)`;
   }
 
   function noteNode(e) {
@@ -82,6 +88,7 @@
     place(el, e.x, e.y);
     if (typeof e.photo === 'string' && e.photo.startsWith('data:image/')) {
       const img = new Image();
+      img.addEventListener('load', () => nudge(el)); // 사진 높이는 열린 뒤에야 알 수 있다
       img.src = e.photo;
       img.alt = e.text || '올라온 사진';
       if (e.w) img.style.width = `${e.w * 100}cqw`;
@@ -115,6 +122,7 @@
   draftImg.alt = '올릴 그림·사진';
   const draftCap = document.createElement('figcaption');
   draft.append(draftImg, draftCap);
+  draftImg.addEventListener('load', () => { if (draft.isConnected) nudge(draft); });
 
   const draftText = () => (mode === 'text' ? $('text').value.trim() : '');
   const hasDraft = () => (mode === 'text' ? !!draftText() : !!photo);

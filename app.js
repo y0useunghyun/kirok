@@ -88,6 +88,8 @@
   function noteNode(e) {
     const el = document.createElement('figure');
     el.className = 'note';
+    el.dataset.id = e.id;
+    el.hidden = !e.text && !e.photo; // 사진이 아직 안 온 기록
     place(el, fromRow(e), e.y);
     if (typeof e.photo === 'string' && e.photo.startsWith('data:image/')) {
       const img = new Image();
@@ -147,8 +149,7 @@
 
   function render() {
     // 모두 한 장에 겹쳐 쌓인다 (나중 것이 위)
-    const notes = entries.filter((e) => e.text || e.photo);
-    const nodes = notes.map(noteNode);
+    const nodes = entries.map(noteNode);
     $('paper').replaceChildren($('intro'), ...nodes);
     nodes.forEach(nudge);
     $('dragHint').hidden = true;
@@ -526,6 +527,44 @@
   // 글꼴(안상수체)이 늦게 내려오거나 화면 폭이 바뀌면 소개 블록 크기가 달라진다 → 기록 위치 다시 계산
   new ResizeObserver(() => render()).observe($('intro'));
 
+  // 사진은 목록 뒤에 몇 장씩 나눠 받아서, 오는 대로 그 기록만 바꿔 끼운다
+  const PHOTO_PARALLEL = 6;
+  const PHOTO_TRIES = 3;
+  async function fetchPhoto(id) {
+    for (let i = 1; ; i += 1) {
+      try {
+        return await store.photo(id);
+      } catch (err) {
+        if (i === PHOTO_TRIES) throw err;
+      }
+    }
+  }
+  function showPhoto(id, data) {
+    entries = entries.map((e) => (e.id === id ? { ...e, photo: data } : e));
+    const old = [...$('paper').children].find((n) => n.dataset.id === id);
+    const node = noteNode(entries.find((e) => e.id === id));
+    old.replaceWith(node);
+    nudge(node);
+  }
+  async function loadPhotos(rows) {
+    // 목록에는 photo 칸이 없다. 글만 있는 기록(w 없음)은 건너뛴다
+    const queue = rows.filter((e) => e.photo === undefined && (e.w || !e.text)).map((e) => e.id);
+    let failed = 0;
+    const worker = async () => {
+      while (queue.length) {
+        const id = queue.shift();
+        try {
+          showPhoto(id, await fetchPhoto(id));
+        } catch (err) {
+          console.error(err);
+          failed += 1;
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: PHOTO_PARALLEL }, worker));
+    if (failed) $('hint').textContent = '사진 몇 장을 불러오지 못했어요. 새로고침해 주세요';
+  }
+
   store.subscribe(addEntry);
   store.list()
     .then((rows) => {
@@ -533,6 +572,7 @@
       fresh.forEach((e) => ids.add(e.id));
       entries = [...entries, ...fresh];
       render();
+      return loadPhotos(fresh);
     })
     .catch((err) => {
       console.error(err);

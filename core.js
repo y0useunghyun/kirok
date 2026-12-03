@@ -31,7 +31,7 @@
   // 판을 오른쪽으로 늘림 (2026-12-03). 원래 폭 = 1, 지금 폭 = STRETCH (1~2, 이 숫자만 바꾸면 됨).
   // 표의 x는 0~1만 받아서, 늘어난 쪽(x > 1)은 room 'a' + (x - 1)로 저장한다.
   // 그 전의 'a'(옛 A반 기록)는 원래 자리에 그대로 둔다.
-  const STRETCH = 1.5;
+  const STRETCH = 2;
   const STRETCH_SINCE = Date.parse('2026-12-03T00:00:00+09:00');
   function toRow(x) {
     return x > 1 ? { room: 'a', x: x - 1 } : { room: 'b', x };

@@ -36,13 +36,18 @@
     },
   };
 
-  // ponytail: 모든 기록을 한 번에 불러옴. 수천 개가 넘으면 나눠 불러올 것.
+  // 사진까지 한 번에 부르면 DB 제한 시간(3초쯤)에 걸려 실패한다 → 목록 먼저, 사진은 photo(id)로 한 장씩
   const remote = {
     online: true,
     async list() {
-      const { data, error } = await client.from('entries').select('*').order('created_at');
+      const { data, error } = await client.from('entries').select('id,room,x,y,text,w,created_at').order('created_at');
       if (error) throw error;
       return data;
+    },
+    async photo(id) {
+      const { data, error } = await client.from('entries').select('photo').eq('id', id).single();
+      if (error) throw error;
+      return data.photo;
     },
     async add(entry) {
       const { data, error } = await client.from('entries').insert(entry).select().single();

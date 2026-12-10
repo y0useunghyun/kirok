@@ -32,7 +32,7 @@
   // 표의 x는 0~1만 받아서 원래 폭 단위 구역으로 나눠 저장한다.
   //   구역 0: room 'b' / 구역 1: room 'a' / 구역 2부터: room 'a' + id 앞에 「p구역-」
   // 12.03 전의 'a'(옛 A반 기록)는 원래 자리에 그대로 둔다.
-  const STRETCH = 4;
+  const STRETCH = 6;
   const STRETCH_SINCE = Date.parse('2026-12-03T00:00:00+09:00');
   function toRow(x, id) {
     const zone = Math.max(0, Math.ceil(x) - 1);

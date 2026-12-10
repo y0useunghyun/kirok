@@ -16,6 +16,6 @@ assert.strictEqual(stamp(new Date(2026, 10, 27, 14, 2)), '11.27 14:02');
 assert.strictEqual(stamp(new Date(2026, 0, 5, 9, 30)), '01.05 09:30');
 const now = '2026-12-03T06:00:00+00:00';
 [0, 0.4, 1, 1.25, 2, 2.25, 3, 3.5, 4].forEach((x) => assert.strictEqual(fromRow({ ...toRow(x, 'mabc-1'), created_at: now }), x));
-[0, 1, 1.25, 2, 2.25, 3, 3.5, 4].forEach((x) => assert.ok(toRow(x, 'i').x >= 0 && toRow(x, 'i').x <= 1)); // 표의 x 제한
+[0, 1, 1.25, 2, 2.25, 3, 3.5, 4, 5.5, 6].forEach((x) => assert.ok(toRow(x, 'i').x >= 0 && toRow(x, 'i').x <= 1)); // 표의 x 제한
 assert.strictEqual(fromRow({ id: 'mabc-1', room: 'a', x: 0.1, created_at: '2026-11-26T11:12:36+00:00' }), 0.1); // 옛 A반 기록
 console.log('ok');

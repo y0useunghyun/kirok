@@ -32,7 +32,7 @@
   // 표의 x는 0~1만 받아서 원래 폭 단위 구역으로 나눠 저장한다.
   //   구역 0: room 'b' / 구역 1: room 'a' / 구역 2부터: room 'a' + id 앞에 「p구역-」
   // 12.03 전의 'a'(옛 A반 기록)는 원래 자리에 그대로 둔다.
-  const STRETCH = 10;
+  const STRETCH = 8.45;
   const STRETCH_SINCE = Date.parse('2026-12-03T00:00:00+09:00');
   function toRow(x, id) {
     const zone = Math.max(0, Math.ceil(x) - 1);
@@ -44,7 +44,12 @@
     return e.room === 'a' && Date.parse(e.created_at) >= STRETCH_SINCE ? e.x + 1 : e.x;
   }
 
-  const api = { fitWithin, clamp01, grow, crop, stamp, toRow, fromRow, STRETCH };
+  const HIDDEN = ['p8-mxhmis72-'];
+  function shown(e) {
+    return !HIDDEN.some((h) => e.id.startsWith(h)) && fromRow(e) <= STRETCH;
+  }
+
+  const api = { fitWithin, clamp01, grow, crop, stamp, toRow, fromRow, shown, STRETCH };
   if (typeof module !== 'undefined') module.exports = api;
   else root.RecordCore = api;
 })(globalThis);

@@ -1,5 +1,5 @@
 (function () {
-  const { fitWithin, clamp01, grow, crop, stamp, toRow, fromRow, STRETCH } = RecordCore;
+  const { fitWithin, clamp01, grow, crop, stamp, toRow, fromRow, shown, STRETCH } = RecordCore;
   const store = RecordStore;
   const CONFIG = globalThis.RECORD_CONFIG || {};
   const PHOTO_MAX = 1000;
@@ -42,7 +42,7 @@
   // ── 종이 ──────────────────────────────────────────
 
   function addEntry(e) {
-    if (ids.has(e.id)) return;
+    if (ids.has(e.id) || !shown(e)) return;
     ids.add(e.id);
     entries = [...entries, e];
     render();
@@ -568,7 +568,7 @@
   store.subscribe(addEntry);
   store.list()
     .then((rows) => {
-      const fresh = rows.filter((e) => !ids.has(e.id));
+      const fresh = rows.filter((e) => !ids.has(e.id) && shown(e));
       fresh.forEach((e) => ids.add(e.id));
       entries = [...entries, ...fresh];
       render();
